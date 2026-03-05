@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>信息工程学院教学跟踪管理系统 V2</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Microsoft YaHei",Arial,sans-serif;background:linear-gradient(135deg,#1e3c72,#2a5298);min-height:100vh}
+.login-container{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.login-box{background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,0.3);padding:50px;width:100%;max-width:450px}
+.login-title{text-align:center;margin-bottom:40px}.login-title h1{color:#333;font-size:28px;margin-bottom:10px}.login-title p{color:#666;font-size:14px}
+.form-group{margin-bottom:20px}.form-group label{display:block;color:#333;margin-bottom:8px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:2px solid #e0e0e0;border-radius:10px;font-size:15px}
+.form-group input:focus{outline:none;border-color:#1e3c72}
+.role-select{display:flex;gap:15px;margin-bottom:30px}
+.role-option{flex:1;padding:15px;border:2px solid #e0e0e0;border-radius:12px;text-align:center;cursor:pointer}
+.role-option.active{border-color:#1e3c72;background:#e8f4ff}
+.role-option .icon{font-size:30px;margin-bottom:8px}
+.btn-login{width:100%;padding:16px;background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;border:none;border-radius:12px;font-size:18px;cursor:pointer}
+.dashboard{display:none}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;background:#fff;box-shadow:2px 0 10px rgba(0,0,0,0.1);padding:20px}
+.sidebar.show{display:block}.sidebar h2{color:#1e3c72;margin-bottom:30px;text-align:center;font-size:16px}
+.menu-item{padding:15px 20px;margin-bottom:10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:12px;font-size:14px}
+.menu-item:hover{background:#e8f4ff}.menu-item.active{background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff}
+.menu-item.disabled{opacity:0.5;cursor:not-allowed}
+.main-content{margin-left:260px;padding:20px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-bottom:30px}
+.stat-card{background:#fff;border-radius:15px;padding:20px;box-shadow:0 5px 20px rgba(0,0,0,0.1)}
+.stat-card .icon{font-size:35px;margin-bottom:10px}.stat-card h3{color:#666;font-size:13px}
+.stat-card .value{color:#333;font-size:28px;font-weight:bold}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.module-card{background:#fff;border-radius:15px;padding:25px;text-align:center;cursor:pointer;box-shadow:0 5px 20px rgba(0,0,0,0.1)}
+.data-table{width:100%;background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 5px 20px rgba(0,0,0,0.1);margin-bottom:20px}
+.data-table table{width:100%;border-collapse:collapse}
+.data-table th{background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;padding:12px;text-align:left}
+.data-table td{padding:12px;border-bottom:1px solid #f0f0f0}
+.status{padding:4px 10px;border-radius:15px;font-size:12px}.status.normal{background:#d4edda;color:#155724}
+.status.late{background:#fff3cd;color:#856404}.status.leave,.status.absent{background:#f8d7da;color:#721c24}
+.btn{padding:8px 15px;border:none;border-radius:6px;cursor:pointer;font-size:13px;margin:2px}
+.btn-primary{background:#1e3c72;color:#fff}.btn-danger{background:#dc3545;color:#fff}.btn-success{background:#28a745;color:#fff}
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;justify-content:center;align-items:center}
+.modal.show{display:flex}.modal-content{background:#fff;border-radius:15px;padding:25px;width:90%;max-width:500px}
+.modal-header{display:flex;justify-content:space-between;margin-bottom:20px}.modal-close{font-size:24px;cursor:pointer}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.role-badge{display:inline-block;padding:5px 15px;border-radius:20px;font-size:12px;margin-left:10px}
+.role-badge.admin{background:#dc3545;color:#fff}.role-badge.leader{background:#ffc107;color:#000}.role-badge.teacher{background:#28a745;color:#fff}
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.search-box{display:flex;gap:10px;align-items:center}.search-box input{padding:8px 12px;border:2px solid #e0e0e0;border-radius:6px;width:200px}
+.toast{position:fixed;top:20px;right:20px;background:#28a745;color:#fff;padding:15px 25px;border-radius:8px;z-index:2000;transform:translateX(400px);transition:transform 0.3s}
+.toast.show{transform:translateX(0)}.toast.error{background:#dc3545}
+.tabs{display:flex;gap:10px;margin-bottom:20px;border-bottom:2px solid #e0e0e0}
+.tab{padding:10px 20px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{border-bottom-color:#1e3c72;color:#1e3c72}
+.progress-bar{width:100%;height:20px;background:#e0e0e0;border-radius:10px;overflow:hidden;margin-top:10px}
+.progress-bar .fill{height:100%;background:linear-gradient(90deg,#1e3c72,#2a5298)}
+.stats-row{display:flex;gap:20px;margin-bottom:20px}.stat-box{flex:1;background:#fff;padding:15px;border-radius:10px;text-align:center}
+.stat-box .num{font-size:32px;font-weight:bold;color:#1e3c72}.stat-box .label{color:#666;font-size:14px}
+.alert{padding:15px;border-radius:8px;margin-bottom:20px}.alert-info{background:#d1ecf1;color:#0c5460}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:15px}
+.file-card{background:#fff;border-radius:10px;padding:15px;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.chart-container{background:#fff;border-radius:15px;padding:20px;margin-bottom:20px}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="login-container" id="loginPage">
+<div class="login-box">
+<div class="login-title"><h1>信息工程学院</h1><p>教学跟踪管理系统 V2.0</p></div>
+<form id="loginForm">
+<div class="role-select">
+<div class="role-option active" data-role="admin" onclick="selectRole(this)"><div class="icon">A</div><div>管理员</div></div>
+<div class="role-option" data-role="leader" onclick="selectRole(this)"><div class="icon">B</div><div>教研组长</div></div>
+<div class="role-option" data-role="teacher" onclick="selectRole(this)"><div class="icon">T</div><div>教师</div></div>
+</div>
+<div class="form-group"><label>用户名</label><input type="text" id="username" placeholder="请输入用户名" required></div>
+<div class="form-group"><label>密码</label><input type="password" id="password" placeholder="请输入密码" required></div>
+<div id="loginError" style="color:#dc3545;font-size:14px;margin-bottom:15px;display:none">用户名或密码错误</div>
+<button type="submit" class="btn-login">登 录</button>
+</form>
+<div style="text-align:center;margin-top:15px">
+<a href="#" onclick="showRegister()" style="color:#1e3c72;text-decoration:none;font-size:14px">还没有账号？立即注册</a>
+</div>
+</div>
+</div>
+
+<!-- 注册 Modal -->
+<div class="modal" id="registerModal">
+<div class="modal-content">
+<div class="modal-header"><h3>用户注册</h3><span class="modal-close" onclick="closeModal('registerModal')">×</span></div>
+<form onsubmit="registerUser(event)">
+<div class="form-group"><label>用户名 *</label><input type="text" id="regUsername" required></div>
+<div class="form-group"><label>密码 *</label><input type="password" id="regPassword" required></div>
+<div class="form-group"><label>确认密码 *</label><input type="password" id="regPassword2" required></div>
+<div class="form-group"><label>注册为 *</label><select id="regRole" required><option value="教师">教师</option><option value="教研组长">教研组长</option></select></div>
+<div class="form-group"><label>专业</label><input type="text" id="regMajor"></div>
+<div class="modal-footer">
+<button type="button" class="btn btn-danger" onclick="closeModal('registerModal')">取消</button>
+<button type="submit" class="btn btn-success">注册</button>
+</div>
+</form>
+</div>
+</div>
+<div class="dashboard" id="dashboard">
+<div class="sidebar" id="sidebar">
+<h2>教学管理系统 <span id="roleBadge" class="role-badge admin">管理员</span></h2>
+<div class="menu-item active" onclick="showPage('home')">首页</div>
+<div class="menu-item" data-role="admin" onclick="showPage('users')">用户管理</div>
+<div class="menu-item" data-role="admin,leader" onclick="showPage('courses')">课程管理</div>
+<div class="menu-item" data-role="admin,leader,teacher" onclick="showPage('students')">学生信息</div>
+<div class="menu-item" data-role="admin,leader,teacher" onclick="showPage('scores')">成绩管理</div>
+<div class="menu-item" data-role="admin,leader,teacher" onclick="showPage('attendance')">考勤管理</div>
+<div class="menu-item" data-role="admin,leader,teacher" onclick="showPage('progress')">教学进度</div>
+<div class="menu-item" data-role="admin,leader,teacher" onclick="showPage('files')">教案/计划</div>
+<div class="menu-item" data-role="admin,leader" onclick="showPage('stats')">数据统计</div>
+<div class="menu-item" onclick="logout()">退出登录</div>
+</div>
+<div class="main-content" id="mainContent">
+<div id="page-home">
+<h1 style="margin-bottom:25px">数据概览</h1>
+<div class="stats-grid">
+<div class="stat-card"><div class="icon">👨‍🎓</div><h3>学生总数</h3><div class="value" id="statStudents">0</div></div>
+<div class="stat-card"><div class="icon">👨‍🏫</div><h3>教师总数</h3><div class="value" id="statTeachers">0</div></div>
+<div class="stat-card"><div class="icon">📚</div><h3>课程总数</h3><div class="value" id="statCourses">0</div></div>
+<div class="stat-card"><div class="icon">📊</div><h3>班级总数</h3><div class="value" id="statClasses">0</div></div>
+</div>
+<h2 style="margin-bottom:15px">功能模块</h2>
+<div class="module-grid">
+<div class="module-card" data-role="admin" onclick="checkPerm('admin','users')"><div class="icon">👥</div><h4>用户管理</h4></div>
+<div class="module-card" data-role="admin,leader" onclick="checkPerm('admin,leader','courses')"><div class="icon">📖</div><h4>课程管理</h4></div>
+<div class="module-card" data-role="admin,leader,teacher" onclick="checkPerm('admin,leader,teacher','scores')"><div class="icon">📝</div><h4>成绩管理</h4></div>
+<div class="module-card" data-role="admin,leader,teacher" onclick="checkPerm('admin,leader,teacher','progress')"><div class="icon">📈</div><h4>教学进度</h4></div>
+</div>
+</div>
+<div id="page-users" style="display:none">
+<div class="page-header"><h1>用户管理</h1>
+<div class="search-box"><input type="text" id="userSearch" placeholder="搜索..." oninput="filterTable('userTable','userSearch')"><button class="btn btn-primary" onclick="openUserModal()">+ 添加</button></div>
+</div>
+<div class="data-table"><table id="userTable"><thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>专业</th><th>操作</th></tr></thead><tbody id="userBody"></tbody></table></div>
+</div>
+<div id="page-courses" style="display:none">
+<div class="page-header"><h1>课程管理</h1>
+<div class="search-box"><input type="text" id="courseSearch" placeholder="搜索..." oninput="filterTable('courseTable','courseSearch')"><button class="btn btn-primary" onclick="openCourseModal()">+ 添加</button></div>
+</div>
+<div class="data-table"><table id="courseTable"><thead><tr><th>代码</th><th>课程名称</th><th>考试方式</th><th>教师</th><th>操作</th></tr></thead><tbody id="courseBody"></tbody></table></div>
+</div>
+<div id="page-students" style="display:none">
+<div class="page-header"><h1>学生信息</h1>
+<div class="search-box">
+<input type="text" id="studentSearch" placeholder="搜索..." oninput="filterTable('studentTable','studentSearch')">
+<button class="btn btn-primary" onclick="openStudentModal()">+ 添加</button>
+<input type="file" id="studentExcelFile" accept=".xlsx,.xls" style="display:none" onchange="importStudentExcel()">
+<button class="btn btn-success" onclick="document.getElementById('studentExcelFile').click()">📥 导入Excel</button>
+</div>
+</div>
+<div class="data-table"><table id="studentTable"><thead><tr><th>学号</th><th>姓名</th><th>性别</th><th>班级</th><th>专业</th><th>操作</th></tr></thead><tbody id="studentBody"></tbody></table></div>
+</div>
+<div id="page-scores" style="display:none">
+<div class="page-header"><h1>成绩管理</h1>
+<div class="search-box">
+<input type="text" id="scoreSearch" placeholder="搜索..." oninput="filterTable('scoreTable','scoreSearch')">
+<button class="btn btn-primary" onclick="openScoreModal()">+ 录入</button>
+<input type="file" id="excelFile" accept=".xlsx,.xls" style="display:none" onchange="importExcel()">
+<button class="btn btn-success" onclick="document.getElementById('excelFile').click()">📥 导入Excel</button>
+</div>
+</div>
+<div class="alert alert-info">成绩等级：优秀≥90,良好≥80,中等≥70,及格≥60,不及格<60</div>
+<div class="data-table"><table id="scoreTable"><thead><tr><th>学号</th><th>姓名</th><th>课程</th><th>成绩</th><th>等级</th><th>操作</th></tr></thead><tbody id="scoreBody"></tbody></table></div>
+</div>
+<div id="page-attendance" style="display:none">
+<div class="page-header"><h1>考勤管理</h1>
+<div class="search-box"><select id="attendanceFilter" onchange="renderAttendance()"><option value="">全部</option><option value="正常">正常</option><option value="迟到">迟到</option><option value="请假">请假</option><option value="旷课">旷课</option></select><button class="btn btn-primary" onclick="openAttModal()">+ 签到</button></div>
+</div>
+<div class="stats-row">
+<div class="stat-box"><div class="num" id="attNormal">0</div><div class="label">正常</div></div>
+<div class="stat-box"><div class="num" id="attLate">0</div><div class="label">迟到</div></div>
+<div class="stat-box"><div class="num" id="attLeave">0</div><div class="label">请假</div></div>
+<div class="stat-box"><div class="num" id="attAbsent">0</div><div class="label">旷课</div></div>
+</div>
+<div class="data-table"><table id="attendanceTable"><thead><tr><th>学号</th><th>姓名</th><th>课程</th><th>日期</th><th>状态</th><th>操作</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
+</div>
+<div id="page-progress" style="display:none">
+<h1>教学进度</h1>
+<div class="page-header"><button class="btn btn-primary" onclick="openProgressModal()">+ 填写进度</button></div>
+<div class="stats-grid"><div class="stat-card"><h3>总体进度</h3><div class="value" id="totalProgress">0%</div><div class="progress-bar"><div class="fill" id="totalProgressBar" style="width:0%"></div></div></div></div>
+<div class="data-table"><table id="progressTable"><thead><tr><th>课程</th><th>周次</th><th>日期</th><th>进度</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody id="progressBody"></tbody></table></div>
+<div id="courseProgressList"></div>
+</div>
+<div id="page-files" style="display:none">
+<div class="page-header"><h1>教案/计划</h1><button class="btn btn-primary" onclick="openFileModal()">+ 上传</button></div>
+<div class="tabs"><div class="tab active" onclick="switchFileTab('teach')">教案</div><div class="tab" onclick="switchFileTab('plan')">计划</div><div class="tab" onclick="switchFileTab('material')">资料</div></div>
+<div class="card-grid" id="fileList"></div>
+</div>
+<div id="page-stats" style="display:none">
+<h1>数据统计</h1>
+<div class="chart-container"><h3>成绩分布</h3><canvas id="scoreChart"></canvas></div>
+</div>
+</div>
+</div>
+<div class="modal" id="userModal"><div class="modal-content"><div class="modal-header"><h3>用户</h3><span class="modal-close" onclick="closeModal('userModal')">×</span></div>
+<form onsubmit="saveUser(event)"><input type="hidden" id="userId"><div class="form-group"><label>用户名</label><input type="text" id="userName" required></div>
+<div class="form-group"><label>密码</label><input type="password" id="userPassword"></div><div class="form-group"><label>角色</label><select id="userRole" required><option>管理员</option><option>教研组长</option><option>教师</option></select></div>
+<div class="form-group"><label>专业</label><input type="text" id="userMajor"></div><div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('userModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<div class="modal" id="courseModal"><div class="modal-content"><div class="modal-header"><h3>课程</h3><span class="modal-close" onclick="closeModal('courseModal')">×</span></div>
+<form onsubmit="saveCourse(event)"><input type="hidden" id="courseId"><div class="form-group"><label>代码</label><input type="text" id="courseCode" required></div>
+<div class="form-group"><label>名称</label><input type="text" id="courseName" required></div><div class="form-group"><label>考试方式</label><select id="courseCredit"><option value="考试">考试</option><option value="考查">考查</option></select></div>
+<div class="form-group"><label>教师</label><select id="courseTeacher"></select></div><div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('courseModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<div class="modal" id="studentModal"><div class="modal-content"><div class="modal-header"><h3>学生</h3><span class="modal-close" onclick="closeModal('studentModal')">×</span></div>
+<form onsubmit="saveStudent(event)"><input type="hidden" id="studentId"><div class="form-group"><label>学号</label><input type="text" id="studentNo" required></div>
+<div class="form-group"><label>姓名</label><input type="text" id="studentName" required></div><div class="form-group"><label>性别</label><select id="studentGender" required><option>男</option><option>女</option></select></div>
+<div class="form-group"><label>班级</label><input type="text" id="studentClass" required></div><div class="form-group"><label>专业</label><input type="text" id="studentMajor" required></div>
+<div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('studentModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<div class="modal" id="scoreModal"><div class="modal-content"><div class="modal-header"><h3>成绩</h3><span class="modal-close" onclick="closeModal('scoreModal')">×</span></div>
+<form onsubmit="saveScore(event)"><input type="hidden" id="scoreId"><div class="form-group"><label>学号</label><input type="text" id="scoreStudentNo" required list="sl" onchange="fillStu()"></div>
+<datalist id="sl"></datalist><div class="form-group"><label>姓名</label><input type="text" id="scoreStudentName" readonly></div>
+<div class="form-group"><label>课程</label><select id="scoreCourse" required></select></div><div class="form-group"><label>成绩</label><input type="number" id="scoreValue" min="0" max="100" required></div>
+<div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('scoreModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<div class="modal" id="attendanceModal"><div class="modal-content"><div class="modal-header"><h3>考勤</h3><span class="modal-close" onclick="closeModal('attendanceModal')">×</span></div>
+<form onsubmit="saveAttendance(event)"><div class="form-group"><label>学号</label><input type="text" id="attStudentNo" required></div>
+<div class="form-group"><label>课程</label><select id="attCourse" required></select></div><div class="form-group"><label>日期</label><input type="date" id="attDate" required></div>
+<div class="form-group"><label>状态</label><select id="attStatus" required><option>正常</option><option>迟到</option><option>请假</option><option>旷课</option></select></div>
+<div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('attendanceModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<div class="modal" id="fileModal"><div class="modal-content"><div class="modal-header"><h3>教案</h3><span class="modal-close" onclick="closeModal('fileModal')">×</span></div>
+<form onsubmit="saveFile(event)"><div class="form-group"><label>类型</label><select id="fileType"><option value="teach">教案</option><option value="plan">计划</option><option value="material">资料</option></select></div>
+<div class="form-group"><label>标题</label><input type="text" id="fileTitle" required></div><div class="form-group"><label>课程</label><select id="fileCourse"></select></div>
+<div class="form-group"><label>描述</label><textarea id="fileDesc" rows="2"></textarea></div><div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('fileModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+
+<!-- 教学进度 Modal -->
+<div class="modal" id="progressModal"><div class="modal-content"><div class="modal-header"><h3>填写教学进度</h3><span class="modal-close" onclick="closeModal('progressModal')">×</span></div>
+<form onsubmit="saveProgress(event)"><input type="hidden" id="progressId"><div class="form-group"><label>课程 *</label><select id="progressCourse" required></select></div>
+<div class="form-group"><label>周次 *</label><select id="progressWeek" required>
+<option value="第1周">第1周</option><option value="第2周">第2周</option><option value="第3周">第3周</option><option value="第4周">第4周</option><option value="第5周">第5周</option><option value="第6周">第6周</option><option value="第7周">第7周</option><option value="第8周">第8周</option><option value="第9周">第9周</option><option value="第10周">第10周</option><option value="第11周">第11周</option><option value="第12周">第12周</option><option value="第13周">第13周</option><option value="第14周">第14周</option><option value="第15周">第15周</option><option value="第16周">第16周</option><option value="第17周">第17周</option><option value="第18周">第18周</option><option value="第19周">第19周</option><option value="第20周">第20周</option><option value="第21周">第21周</option>
+</select></div>
+<div class="form-group"><label>日期 *</label><input type="date" id="progressDate" required></div>
+<div class="form-group"><label>进度 (%) *</label><input type="number" id="progressValue" min="0" max="100" required></div>
+<div class="form-group"><label>状态</label><select id="progressStatus"><option>进行中</option><option>已完成</option><option>未开始</option></select></div>
+<div class="form-group"><label>备注</label><textarea id="progressRemark" rows="2" placeholder="本周教学内容..."></textarea></div>
+<div class="modal-footer"><button type="button" class="btn btn-danger" onclick="closeModal('progressModal')">取消</button><button type="submit" class="btn btn-success">保存</button></div></form></div></div>
+<script>
+var cr='admin',er=null,cft='teach';
+var DB={U:'tms_users',C:'tms_courses',S:'tms_students',SC:'tms_scores',A:'tms_attendance',F:'tms_files',P:'tms_progress'};
+var def={U:[{id:'001',u:'admin',p:'123456',r:'管理员',m:'信工学院'},{id:'002',u:'zhangsan',p:'123456',r:'教研组长',m:'计算机'}],C:[{id:'C001',c:'CS101',n:'Python程序设计',cr:'考试',t:'张三'},{id:'C002',c:'CS102',n:'数据结构',cr:'考查',t:'李四'}],S:[{n:'202401001',na:'王小明',g:'男',cl:'计算机241',m:'计算机'},{n:'202401002',na:'李小红',g:'女',cl:'计算机241',m:'计算机'}],SC:[],A:[],F:[],P:[]};
+function ld(k){var d=localStorage.getItem(DB[k]);return d?JSON.parse(d):def[k];}
+function sv(k,d){localStorage.setItem(DB[k],JSON.stringify(d));}
+function initDB(){if(!localStorage.getItem(DB.U)){Object.keys(DB).forEach(function(k){sv(k,def[k]);});}}
+initDB();
+function toast(m,t){t=t||'success';var e=document.getElementById('toast');e.textContent=m;e.className='toast '+t+' show';setTimeout(function(){e.className='toast';},3000);}
+function selectRole(el){document.querySelectorAll('.role-option').forEach(function(x){x.classList.remove('active');});el.classList.add('active');cr=el.getAttribute('data-role');}
+document.getElementById('loginForm').onsubmit=function(e){e.preventDefault();var u=document.getElementById('username').value;var p=document.getElementById('password').value;var users=ld('U');var user=null;for(var i=0;i<users.length;i++){if(users[i].u===u&&users[i].p===p){user=users[i];break;}}if(user){document.getElementById('loginError').style.display='none';document.getElementById('loginPage').style.display='none';document.getElementById('dashboard').style.display='block';document.getElementById('sidebar').classList.add('show');cr=user.r==='管理员'?'admin':user.r==='教研组长'?'leader':'teacher';applyPermissions();loadAll();}else{document.getElementById('loginError').style.display='block';}};
+function applyPermissions(){var rm={admin:'管理员',leader:'教研组长',teacher:'教师'};var b=document.getElementById('roleBadge');b.className='role-badge '+cr;b.innerHTML=rm[cr];document.querySelectorAll('.menu-item').forEach(function(i){var r=i.getAttribute('data-role');if(r){if(r.indexOf(cr)===-1){i.classList.add('disabled');i.onclick=function(){toast('权限不足','error');};}else{i.classList.remove('disabled');}}});}
+function checkPerm(r,p){if(r.indexOf(cr)>-1){showPage(p);}else{toast('权限不足','error');}}
+function showPage(p){var x=['home','users','courses','students','scores','attendance','progress','files','stats'];x.forEach(function(y){document.getElementById('page-'+y).style.display='none';});document.getElementById('page-'+p).style.display='block';document.querySelectorAll('.menu-item').forEach(function(y){y.classList.remove('active');});event.target.classList.add('active');if(p==='stats')renderCharts();}
+function logout(){location.reload();}
+function showRegister(){document.getElementById('registerModal').classList.add('show');document.querySelector('#registerModal form').reset();}
+function registerUser(e){e.preventDefault();var u=document.getElementById('regUsername').value;var p=document.getElementById('regPassword').value;var p2=document.getElementById('regPassword2').value;if(p!==p2){toast('两次密码不一致','error');return;}var users=ld('U');if(users.find(function(x){return x.u===u;})){toast('用户名已存在','error');return;}var newUser={id:'00'+(users.length+1),u:u,p:p,r:document.getElementById('regRole').value,m:document.getElementById('regMajor').value||''};users.push(newUser);sv('U',users);closeModal('registerModal');toast('注册成功，请登录');}
+function openUserModal(){er=null;document.getElementById('userModal').classList.add('show');document.querySelector('#userModal form').reset();}
+function openCourseModal(){er=null;var sel=document.getElementById('courseTeacher');sel.innerHTML='<option value="">请选择</option>';ld('U').filter(function(x){return x.r==='教师';}).forEach(function(t){sel.innerHTML+='<option value="'+t.u+'">'+t.u+'</option>';});document.getElementById('courseModal').classList.add('show');document.querySelector('#courseModal form').reset();}
+function openStudentModal(){er=null;document.getElementById('studentModal').classList.add('show');document.querySelector('#studentModal form').reset();}
+function openScoreModal(){er=null;var sel=document.getElementById('scoreCourse');var sl=document.getElementById('sl');sel.innerHTML='<option value="">请选择</option>';sl.innerHTML='';ld('C').forEach(function(c){sel.innerHTML+='<option value="'+c.n+'">'+c.n+'</option>';});ld('S').forEach(function(s){sl.innerHTML+='<option value="'+s.n+'">'+s.na+'</option>';});document.getElementById('scoreModal').classList.add('show');document.querySelector('#scoreModal form').reset();}
+function openAttModal(){var sel=document.getElementById('attCourse');sel.innerHTML='<option value="">请选择</option>';ld('C').forEach(function(c){sel.innerHTML+='<option value="'+c.n+'">'+c.n+'</option>';});document.getElementById('attDate').valueAsDate=new Date();document.getElementById('attendanceModal').classList.add('show');document.querySelector('#attendanceModal form').reset();}
+function openFileModal(){var sel=document.getElementById('fileCourse');sel.innerHTML='<option value="">通用</option>';ld('C').forEach(function(c){sel.innerHTML+='<option value="'+c.n+'">'+c.n+'</option>';});document.getElementById('fileModal').classList.add('show');document.querySelector('#fileModal form').reset();}
+function closeModal(id){document.getElementById(id).classList.remove('show');er=null;}
+function loadAll(){var u=ld('U');var c=ld('C');var s=ld('S');document.getElementById('statStudents').textContent=s.length;document.getElementById('statTeachers').textContent=u.filter(function(x){return x.r==='教师';}).length;document.getElementById('statCourses').textContent=c.length;var classes=[];s.forEach(function(si){if(classes.indexOf(si.cl)===-1)classes.push(si.cl);});document.getElementById('statClasses').textContent=classes.length;renderUsers();renderCourses();renderStudents();renderScores();renderAttendance();renderFiles();renderProgress();}
+function renderUsers(){var b=document.getElementById('userBody');b.innerHTML='';ld('U').forEach(function(u){b.innerHTML+='<tr><td>'+u.id+'</td><td>'+u.u+'</td><td>'+u.r+'</td><td>'+u.m+'</td><td><button class="btn btn-danger" onclick="delUser(\''+u.id+'\')">删除</button></td></tr>';});}
+function renderCourses(){var b=document.getElementById('courseBody');b.innerHTML='';ld('C').forEach(function(c){b.innerHTML+='<tr><td>'+c.c+'</td><td>'+c.n+'</td><td>'+(c.cr||'-')+'</td><td>'+c.t+'</td><td><button class="btn btn-danger" onclick="delCourse(\''+c.id+'\')">删除</button></td></tr>';});}
+function renderStudents(){var b=document.getElementById('studentBody');b.innerHTML='';ld('S').forEach(function(s){b.innerHTML+='<tr><td>'+s.n+'</td><td>'+s.na+'</td><td>'+s.g+'</td><td>'+s.cl+'</td><td>'+s.m+'</td><td><button class="btn btn-danger" onclick="delStudent(\''+s.n+'\')">删除</button></td></tr>';});}
+function renderScores(){var b=document.getElementById('scoreBody');b.innerHTML='';ld('SC').forEach(function(s){var lv=s.sc>=90?'优秀':s.sc>=80?'良好':s.sc>=70?'中等':s.sc>=60?'及格':'不及格';b.innerHTML+='<tr><td>'+s.no+'</td><td>'+s.na+'</td><td>'+s.co+'</td><td>'+s.sc+'</td><td>'+lv+'</td><td><button class="btn btn-danger" onclick="delScore(\''+s.id+'\')">删除</button></td></tr>';});}
+function renderAttendance(){var f=document.getElementById('attendanceFilter').value;var rows=ld('A').filter(function(a){return !f||a.st===f;});var b=document.getElementById('attendanceBody');b.innerHTML='';rows.forEach(function(a){b.innerHTML+='<tr><td>'+a.no+'</td><td>'+a.na+'</td><td>'+a.co+'</td><td>'+a.da+'</td><td><span class="status '+a.st+'">'+a.st+'</span></td><td><button class="btn btn-danger" onclick="delAtt(\''+a.id+'\')">删除</button></td></tr>';});document.getElementById('attNormal').textContent=rows.filter(function(x){return x.st==='正常';}).length;document.getElementById('attLate').textContent=rows.filter(function(x){return x.st==='迟到';}).length;document.getElementById('attLeave').textContent=rows.filter(function(x){return x.st==='请假';}).length;document.getElementById('attAbsent').textContent=rows.filter(function(x){return x.st==='旷课';}).length;}
+function renderFiles(){var b=document.getElementById('fileList');b.innerHTML='';ld('F').filter(function(f){return f.t===cft;}).forEach(function(f){b.innerHTML+='<div class="file-card"><h4>'+f.ti+'</h4><p>'+f.co+'</p><p class="meta">'+f.d+'</p></div>';});}
+function openProgressModal(){er=null;var sel=document.getElementById('progressCourse');sel.innerHTML='';ld('C').forEach(function(c){sel.innerHTML+='<option value="'+c.n+'">'+c.n+'</option>';});document.getElementById('progressDate').valueAsDate=new Date();document.getElementById('progressModal').classList.add('show');document.querySelector('#progressModal form').reset();}
+function saveProgress(e){e.preventDefault();var p=ld('P'),d={id:'P'+Date.now(),c:document.getElementById('progressCourse').value,w:document.getElementById('progressWeek').value,da:document.getElementById('progressDate').value,v:parseInt(document.getElementById('progressValue').value),s:document.getElementById('progressStatus').value,r:document.getElementById('progressRemark').value};p.push(d);sv('P',p);closeModal('progressModal');renderProgress();toast('保存成功');}
+function delProgress(id){if(confirm('确定删除?')){var p=ld('P').filter(function(x){return x.id!==id;});sv('P',p);renderProgress();toast('删除成功');}}
+function renderProgress(){var p=ld('P');var b=document.getElementById('progressBody');b.innerHTML='';p.forEach(function(prog){b.innerHTML+='<tr><td>'+prog.c+'</td><td>'+prog.w+'</td><td>'+prog.da+'</td><td>'+prog.v+'%</td><td>'+prog.s+'</td><td>'+(prog.r||'')+'</td><td><button class="btn btn-danger" onclick="delProgress(\''+prog.id+'\')">删除</button></td></tr>';});var total=p.length?Math.round(p.reduce(function(a,b){return a+b.v;},0)/p.length):0;document.getElementById('totalProgress').textContent=total+'%';document.getElementById('totalProgressBar').style.width=total+'%';}
+function filterTable(tableId,searchId){var input=document.getElementById(searchId),filter=input.value.toUpperCase(),table=document.getElementById(tableId),tr=table.getElementsByTagName('tr');for(var i=1;i<tr.length;i++){var td=tr[i].getElementsByTagName('td'),found=false;for(var j=0;j<td.length;j++){if(td[j]&&td[j].innerText.toUpperCase().indexOf(filter)>-1){found=true;break;}}tr[i].style.display=found?'':'none';}}
+function switchFileTab(t){cft=t;document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});event.target.classList.add('active');renderFiles();}
+function fillStu(){var no=document.getElementById('scoreStudentNo').value,s=ld('S').find(function(x){return x.n===no;});if(s)document.getElementById('scoreStudentName').value=s.na;}
+function saveUser(e){e.preventDefault();var u=ld('U'),d={id:Date.now().toString(),u:document.getElementById('userName').value,p:document.getElementById('userPassword').value||'123456',r:document.getElementById('userRole').value,m:document.getElementById('userMajor').value};u.push(d);sv('U',u);closeModal('userModal');renderUsers();toast('保存成功');}
+function saveCourse(e){e.preventDefault();var c=ld('C'),d={id:'C'+Date.now(),c:document.getElementById('courseCode').value,n:document.getElementById('courseName').value,cr:document.getElementById('courseCredit').value,t:document.getElementById('courseTeacher').value};c.push(d);sv('C',c);closeModal('courseModal');renderCourses();toast('保存成功');}
+function saveStudent(e){e.preventDefault();var s=ld('S'),d={n:document.getElementById('studentNo').value,na:document.getElementById('studentName').value,g:document.getElementById('studentGender').value,cl:document.getElementById('studentClass').value,m:document.getElementById('studentMajor').value};s.push(d);sv('S',s);closeModal('studentModal');renderStudents();toast('保存成功');}
+function saveScore(e){e.preventDefault();var sc=ld('SC'),d={id:'S'+Date.now(),no:document.getElementById('scoreStudentNo').value,na:document.getElementById('scoreStudentName').value||(ld('S').find(function(x){return x.n===document.getElementById('scoreStudentNo').value;})||{}).na||'',co:document.getElementById('scoreCourse').value,sc:parseInt(document.getElementById('scoreValue').value)};sc.push(d);sv('SC',sc);closeModal('scoreModal');renderScores();toast('保存成功');}
+function saveAttendance(e){e.preventDefault();var a=ld('A'),d={id:'A'+Date.now(),no:document.getElementById('attStudentNo').value,na:(ld('S').find(function(x){return x.n===document.getElementById('attStudentNo').value;})||{}).na||'',co:document.getElementById('attCourse').value,da:document.getElementById('attDate').value,st:document.getElementById('attStatus').value};a.push(d);sv('A',a);closeModal('attendanceModal');renderAttendance();toast('保存成功');}
+function saveFile(e){e.preventDefault();var f=ld('F'),d={t:document.getElementById('fileType').value,ti:document.getElementById('fileTitle').value,co:document.getElementById('fileCourse').value,d:document.getElementById('fileDesc').value};f.push(d);sv('F',f);closeModal('fileModal');renderFiles();toast('保存成功');}
+function delUser(id){if(confirm('确定删除?')){var u=ld('U').filter(function(x){return x.id!==id;});sv('U',u);renderUsers();toast('删除成功');}}
+function delCourse(id){if(confirm('确定删除?')){var c=ld('C').filter(function(x){return x.id!==id;});sv('C',c);renderCourses();toast('删除成功');}}
+function delStudent(no){if(confirm('确定删除?')){var s=ld('S').filter(function(x){return x.n!==no;});sv('S',s);renderStudents();toast('删除成功');}}
+function importStudentExcel(){var file=document.getElementById('studentExcelFile').files[0];if(!file){toast('请选择文件','error');return;}var reader=new FileReader();reader.onload=function(e){try{var data=new Uint8Array(e.target.result);var workbook=XLSX.read(data,{type:'array'});var firstSheet=workbook.Sheets[workbook.SheetNames[0]];var json=XLSX.utils.sheet_to_json(firstSheet,{header:1});if(json.length<2){toast('Excel内容为空','error');return;}var s=ld('S');var added=0;for(var i=1;i<json.length;i++){var row=json[i];if(row[0]&&row[1]){s.push({n:String(row[0]),na:String(row[1]),g:String(row[2]||''),cl:String(row[3]||''),m:String(row[4]||'')});added++;}}sv('S',s);renderStudents();toast('成功导入'+added+'名学生');document.getElementById('studentExcelFile').value='';}catch(err){toast('导入失败:'+err.message,'error');}};reader.readAsArrayBuffer(file);}
+function delScore(id){if(confirm('确定删除?')){var sc=ld('SC').filter(function(x){return x.id!==id;});sv('SC',sc);renderScores();toast('删除成功');}}
+function delAtt(id){if(confirm('确定删除?')){var a=ld('A').filter(function(x){return x.id!==id;});sv('A',a);renderAttendance();toast('删除成功');}}
+function importExcel(){var file=document.getElementById('excelFile').files[0];if(!file){toast('请选择文件','error');return;}var reader=new FileReader();reader.onload=function(e){try{var data=new Uint8Array(e.target.result);var workbook=XLSX.read(data,{type:'array'});var firstSheet=workbook.Sheets[workbook.SheetNames[0]];var json=XLSX.utils.sheet_to_json(firstSheet,{header:1});if(json.length<2){toast('Excel内容为空','error');return;}var sc=ld('SC');var added=0;for(var i=1;i<json.length;i++){var row=json[i];if(row[0]&&row[1]&&row[2]){sc.push({id:'S'+Date.now()+i,no:String(row[0]),na:String(row[1]),co:String(row[2]),sc:parseInt(row[3])||0});added++;}}sv('SC',sc);renderScores();toast('成功导入'+added+'条成绩');document.getElementById('excelFile').value='';}catch(err){toast('导入失败:'+err.message,'error');}};reader.readAsArrayBuffer(file);}
+function renderCharts(){var sc=ld('SC'),ctx=document.getElementById('scoreChart');if(sc.length){var ranges={'<60':0,'60-70':0,'70-80':0,'80-90':0,'>=90':0};sc.forEach(function(s){if(s.sc<60)ranges['<60']++;else if(s.sc<70)ranges['60-70']++;else if(s.sc<80)ranges['70-80']++;else if(s.sc<90)ranges['80-90']++;else ranges['>=90']++;});new Chart(ctx,{type:'bar',data:{labels:Object.keys(ranges),datasets:[{label:'人数',data:Object.values(ranges),backgroundColor:['#dc3545','#ffc107','#17a2b8','#28a745','#1e3c72']}]}});}}
+</script>
+</body>
+</html>
